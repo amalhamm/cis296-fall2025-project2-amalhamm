@@ -67,157 +67,7 @@ public class Project2 {
             return properties.get(pos);
         }
     }
-    //main class
-     static void main() {
-        Scanner sc = new Scanner(System.in);
-        Random rand = new Random();//for dice rolls
-        //create board:
-        Board board;
-        List<Player> players;
-        int current = 0; // Index of current player in the declared list
 
-        File saveFile = new File("monopoly_save.dat");
-        //to load a saved game
-        if (saveFile.exists()) {
-            //If file corrupted...
-            try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(saveFile))) {
-                board = (Board) in.readObject();
-                players = (List<Player>) in.readObject();
-                System.out.println("Game loaded!");
-            } catch (Exception e) {
-                //start new game if failed to load
-                System.out.println("Failed to load. Starting new game.");
-                board = new Board();
-                players = setupPlayers(sc);
-            }
-        } else {
-            //start a new game if file doesn't exist
-            board = new Board();
-            players = setupPlayers(sc);
-        }
-        int doublesCount = 0;//to check doubles in arow
-        //game loop
-        while (players.size() > 1) {
-            Player player = players.get(current);
-            //to show whose turn it is
-            System.out.println("\n--- " + player.name + "'s turn --- $" + player.money);
-            System.out.println("Press Enter to roll dice, 's' to save and continue, 'q' to save & quit.");
-            String option = sc.nextLine().trim();//to take out spaces
-
-            if (option.equalsIgnoreCase("s")) {
-                saveGame(board, players);
-                continue;//continue to run after saving
-            }
-            if (option.equalsIgnoreCase("q")) {
-                saveGame(board, players);
-                break;//exit game
-            }
-
-            boolean turnEnds = false;
-            //player roll loop, handles doubles
-            while (!turnEnds) {
-                //roll both dice
-                int die1 = rand.nextInt(6) + 1;
-                int die2 = rand.nextInt(6) + 1;
-                int total = die1 + die2;
-                System.out.println(player.name + " rolled " + die1 + " + " + die2 + " = " + total);
-
-                //Jail check
-                if (player.stuckInJail) {
-                    if(player.money >= 50) {
-                        player.money -= 50;//pay $50 to leave jail
-                        System.out.println("Paid to get out of jail.");
-                        player.stuckInJail  = false;//leave jail
-                    }
-                    else{
-                        System.out.println("Not enough money! Skipping until next turn");
-                        break;
-                    }
-                }
-
-                //handling doubles,  following the rule
-                if (die1 == die2) {
-                    doublesCount++;
-                    //if 3 doubles in a row, go to jail
-                    if (doublesCount == 3) {
-                        System.out.println("Three doubles! Go to jail, pay $50.");
-                        if(player.money >= 50) {
-                            player.money -= 50;
-                            System.out.println("Paid to get out of jail.");
-                        }
-                        else{
-                            System.out.println("Not enough money! Skipping until next turn");
-                            player.stuckInJail  = true;
-                        }
-
-                        player.position = 5; // move to Jail
-                        doublesCount = 0;
-                        break;
-                    }
-                } else {
-                    doublesCount = 0; //reset doubles count
-                }
-
-                // move player
-                int oldPos = player.position;
-                player.position = (player.position + total) % board.size();
-                //Collect $200 if passed GO
-                if (player.position < oldPos) {
-                    player.money += 200;
-                    System.out.println("Passed GO! +$200");
-                }
-                Property landed = board.getPropertyAt(player.position);
-                System.out.println("Landed on " + landed.name);
-
-                // landed on go to jail
-                if (landed.name.equals("Go to Jail")){
-                    player.stuckInJail = true;
-                    player.position = 5;
-                }
-                else if (landed.name.equals("Jail Cell") || landed.name.equals("GO")){
-                    System.out.println("Cannot do anything!");
-                }
-                // property rules
-                else {
-                    //allow  player to buy property if unowned
-                    if (landed.owner == null) {
-                        System.out.print("Buy for $" + landed.purchasePrice + "? (y/n): ");
-                        if (sc.nextLine().equalsIgnoreCase("y") && player.money >= landed.purchasePrice) {
-                            player.money -= landed.purchasePrice;//paying
-                            landed.owner = player;
-                            System.out.println(player.name + " bought " + landed.name);
-                        }
-                    //allow player to rent property if owned
-                    } else if (landed.owner != player) {
-                        System.out.println("Pay rent $" + landed.rent + " to " + landed.owner.name);
-                        player.money -= landed.rent;//paying
-                        landed.owner.money += landed.rent;
-
-                        //check If a player runs out of money, put all their property back to unowned
-                        if (player.money <= 0) {
-                            System.out.println(player.name + " is bankrupt!");
-                            for (Property p : board.properties)
-                                if (p.owner == player)
-                                    p.owner = null;//reset properties
-                            players.remove(player);
-                            turnEnds = true;
-                            if (players.size() == 1) {
-                                System.out.println(players.getFirst().name + " wins!");
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (die1 != die2)
-                    turnEnds = true; // end turn unless doubles
-            }
-
-            if (players.size() <= 1) break;
-            //move to next player
-            current = (current + 1) % players.size();
-        }
-        sc.close();//close scanner
-    }
     // SETUP PLAYERS
     private static List<Player> setupPlayers(Scanner sc) {
         List<Player> players = new ArrayList<>();
@@ -241,5 +91,157 @@ public class Project2 {
             System.out.println("Failed to save game.");
         }
     }
+
+    //main class
+    public static void main(String[] args){
+    Scanner sc = new Scanner(System.in);
+    Random rand = new Random();//for dice rolls
+    //create board:
+    Board board;
+    List<Player> players;
+    int current = 0; // Index of current player in the declared list
+
+    File saveFile = new File("monopoly_save.dat");
+    //to load a saved game
+        if (saveFile.exists()) {
+        //If file corrupted...
+        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(saveFile))) {
+            board = (Board) in.readObject();
+            players = (List<Player>) in.readObject();
+            System.out.println("Game loaded!");
+        } catch (Exception e) {
+            //start new game if failed to load
+            System.out.println("Failed to load. Starting new game.");
+            board = new Board();
+            players = setupPlayers(sc);
+        }
+    } else {
+        //start a new game if file doesn't exist
+        board = new Board();
+        players = setupPlayers(sc);
+    }
+    int doublesCount = 0;//to check doubles in arow
+    //game loop
+        while (players.size() > 1) {
+        Player player = players.get(current);
+        //to show whose turn it is
+        System.out.println("\n--- " + player.name + "'s turn --- $" + player.money);
+        System.out.println("Press Enter to roll dice, 's' to save and continue, 'q' to save & quit.");
+        String option = sc.nextLine().trim();//to take out spaces
+
+        if (option.equalsIgnoreCase("s")) {
+            saveGame(board, players);
+            continue;//continue to run after saving
+        }
+        if (option.equalsIgnoreCase("q")) {
+            saveGame(board, players);
+            break;//exit game
+        }
+
+        boolean turnEnds = false;
+        //player roll loop, handles doubles
+        while (!turnEnds) {
+            //roll both dice
+            int die1 = rand.nextInt(6) + 1;
+            int die2 = rand.nextInt(6) + 1;
+            int total = die1 + die2;
+            System.out.println(player.name + " rolled " + die1 + " + " + die2 + " = " + total);
+
+            //Jail check
+            if (player.stuckInJail) {
+                if(player.money >= 50) {
+                    player.money -= 50;//pay $50 to leave jail
+                    System.out.println("Paid to get out of jail.");
+                    player.stuckInJail  = false;//leave jail
+                }
+                else{
+                    System.out.println("Not enough money! Skipping until next turn");
+                    break;
+                }
+            }
+
+            //handling doubles,  following the rule
+            if (die1 == die2) {
+                doublesCount++;
+                //if 3 doubles in a row, go to jail
+                if (doublesCount == 3) {
+                    System.out.println("Three doubles! Go to jail, pay $50.");
+                    if(player.money >= 50) {
+                        player.money -= 50;
+                        System.out.println("Paid to get out of jail.");
+                    }
+                    else{
+                        System.out.println("Not enough money! Skipping until next turn");
+                        player.stuckInJail  = true;
+                    }
+
+                    player.position = 5; // move to Jail
+                    doublesCount = 0;
+                    break;
+                }
+            } else {
+                doublesCount = 0; //reset doubles count
+            }
+
+            // move player
+            int oldPos = player.position;
+            player.position = (player.position + total) % board.size();
+            //Collect $200 if passed GO
+            if (player.position < oldPos) {
+                player.money += 200;
+                System.out.println("Passed GO! +$200");
+            }
+            Property landed = board.getPropertyAt(player.position);
+            System.out.println("Landed on " + landed.name);
+
+            // landed on go to jail
+            if (landed.name.equals("Go to Jail")){
+                player.stuckInJail = true;
+                player.position = 5;
+            }
+            else if (landed.name.equals("Jail Cell") || landed.name.equals("GO")){
+                System.out.println("Cannot do anything!");
+            }
+            // property rules
+            else {
+                //allow  player to buy property if unowned
+                if (landed.owner == null) {
+                    System.out.print("Buy for $" + landed.purchasePrice + "? (y/n): ");
+                    if (sc.nextLine().equalsIgnoreCase("y") && player.money >= landed.purchasePrice) {
+                        player.money -= landed.purchasePrice;//paying
+                        landed.owner = player;
+                        System.out.println(player.name + " bought " + landed.name);
+                    }
+                    //allow player to rent property if owned
+                } else if (landed.owner != player) {
+                    System.out.println("Pay rent $" + landed.rent + " to " + landed.owner.name);
+                    player.money -= landed.rent;//paying
+                    landed.owner.money += landed.rent;
+
+                    //check If a player runs out of money, put all their property back to unowned
+                    if (player.money <= 0) {
+                        System.out.println(player.name + " is bankrupt!");
+                        for (Property p : board.properties)
+                            if (p.owner == player)
+                                p.owner = null;//reset properties
+                        players.remove(player);
+                        turnEnds = true;
+                        if (players.size() == 1) {
+                            System.out.println(players.getFirst().name + " wins!");
+                            break;
+                        }
+                    }
+                }
+            }
+            if (die1 != die2)
+                turnEnds = true; // end turn unless doubles
+        }
+
+        if (players.size() <= 1) break;
+        //move to next player
+        current = (current + 1) % players.size();
+    }
+        sc.close();//close scanner
+}
 }
 
