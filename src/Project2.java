@@ -5,9 +5,10 @@ import java.io.*;
 import java.util.Random;
 import java.io.Serializable;
 
+public class Project2 {
 
 //player class
-    class Player implements Serializable {
+    static class Player implements Serializable {
         String name;
         int money; //current balance
         int position; // index on board(0=GO)
@@ -21,7 +22,7 @@ import java.io.Serializable;
     }
 
     //property class
-    class Property implements Serializable {
+    static class Property implements Serializable {
         String name;
         int purchasePrice; //buy if not owned
         int rent;//rent if owned
@@ -38,7 +39,7 @@ import java.io.Serializable;
     }
 
 //board class
-    class Board implements Serializable {
+    static class Board implements Serializable {
         List<Property> properties; // List of properties on the board
 
         Board() {
@@ -67,8 +68,7 @@ import java.io.Serializable;
         }
     }
     //main class
-public class Project2 {
-    public static void main(String[] args) {
+     static void main() {
         Scanner sc = new Scanner(System.in);
         Random rand = new Random();//for dice rolls
         //create board:
@@ -91,7 +91,7 @@ public class Project2 {
                 players = setupPlayers(sc);
             }
         } else {
-            //start a new game if file doesnt exist
+            //start a new game if file doesn't exist
             board = new Board();
             players = setupPlayers(sc);
         }
@@ -99,7 +99,7 @@ public class Project2 {
         //game loop
         while (players.size() > 1) {
             Player player = players.get(current);
-            //to show whos turn it is
+            //to show whose turn it is
             System.out.println("\n--- " + player.name + "'s turn --- $" + player.money);
             System.out.println("Press Enter to roll dice, 's' to save and continue, 'q' to save & quit.");
             String option = sc.nextLine().trim();//to take out spaces
@@ -131,7 +131,6 @@ public class Project2 {
                     }
                     else{
                         System.out.println("Not enough money! Skipping until next turn");
-                        turnEnds = true; // Skip turn
                         break;
                     }
                 }
@@ -153,7 +152,6 @@ public class Project2 {
 
                         player.position = 5; // move to Jail
                         doublesCount = 0;
-                        turnEnds = true;
                         break;
                     }
                 } else {
@@ -204,7 +202,7 @@ public class Project2 {
                             players.remove(player);
                             turnEnds = true;
                             if (players.size() == 1) {
-                                System.out.println(players.get(0).name + " wins!");
+                                System.out.println(players.getFirst().name + " wins!");
                                 break;
                             }
                         }
